@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🍫 Feed Daniel!</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap');
+
+  :root {
+    --pink: #FF6B9D;
+    --lavender: #C589E8;
+    --sky: #79D7F5;
+    --mint: #6DECC8;
+    --peach: #FFB347;
+    --cream: #FFF9F0;
+    --text-dark: #3D2B5E;
+    --text-mid: #7B5EA7;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: linear-gradient(135deg, #FFE0F0 0%, #E8D5FF 35%, #D5EEFF 70%, #D5FFE8 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+    color: var(--text-dark);
+  }
+
+  /* ── MUSIC PLAYER ── */
+  #music-player {
+    position: fixed;
+    top: 14px;
+    right: 16px;
+    z-index: 150;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,255,255,0.82);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-radius: 99px;
+    padding: 8px 14px 8px 10px;
+    box-shadow: 0 4px 20px rgba(120,60,180,0.18);
+    border: 2px solid rgba(197,137,232,0.3);
+    transition: box-shadow 0.3s;
+  }
+  #music-player:hover { box-shadow: 0 6px 28px rgba(120,60,180,0.28); }
+
+  #play-pause-btn {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    border: none;
+    background: linear-gradient(135deg, var(--pink), var(--lavender));
+    color: #fff;
+    font-size: 1rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 3px 8px rgba(197,137,232,0.45);
+    flex-shrink: 0;
+  }
+  #play-pause-btn:hover { transform: scale(1.1); }
+  #play-pause-btn:active { transform: scale(0.93); }
+  #play-pause-btn.playing {
+    background: linear-gradient(135deg, #FFB347, #FF6B9D);
+    animation: musicPulse 1.4s ease-in-out infinite;
+  }
+
+  #music-info {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+  #music-label {
+    font-family: 'Fredoka One', cursive;
+    font-size: 0.72rem;
+    color: var(--text-mid);
+    white-space: nowrap;
+    line-height: 1;
+  }
+  #music-track {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--lavender);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 120px;
+  }
+
+  /* animated music bars */
+  #music-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 18px;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  #music-bars.active { opacity: 1; }
+  #music-bars span {
+    display: block;
+    width: 3px;
+    background: var(--lavender);
+    border-radius: 2px;
+    animation: barBounce 0.8s ease-in-out infinite;
+  }
+  #music-bars span:nth-child(1){ height: 8px;  animation-delay: 0s;    background: var(--pink); }
+  #music-bars span:nth-child(2){ height: 14px; animation-delay: 0.15s; background: var(--lavender); }
+  #music-bars span:nth-child(3){ height: 10px; animation-delay: 0.3s;  background: var(--sky); }
+  #music-bars span:nth-child(4){ height: 16px; animation-delay: 0.45s; background: var(--mint); }
+
+  /* volume slider */
+  #vol-wrap {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  #vol-icon { font-size: 0.8rem; cursor: pointer; }
+  #vol-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 54px; height: 4px;
+    border-radius: 99px;
+    background: #E0D0F0;
+    outline: none;
+    cursor: pointer;
+  }
+  #vol-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 13px; height: 13px;
+    border-radius: 50%;
+    background: var(--lavender);
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+  }
+
+  /* ── HEADER ── */
+  header {
+    text-align: center;
+    padding: 28px 16px 10px;
+  }
+  header h1 {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(2rem, 7vw, 3.4rem);
+    color: var(--pink);
+    text-shadow: 3px 3px 0 #fff, 5px 5px 0 #F0B0CB;
+    letter-spacing: 1px;
+  }
+  header p {
+    font-size: 1rem;
+    color: var(--text-mid);
+    font-weight: 700;
+    margin-top: 4px;
+  }
+
+  /* ── STAGE ── */
+  #stage {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    height: 300px;
+    overflow: hidden;
+  }
+  #daniel-wrap {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+  }
+  #daniel-svg {
+    display: block;
+    width: 160px;
+    height: auto;
+    filter: drop-shadow(0 8px 16px rgba(120,60,180,0.18));
+  }
+
+  /* ── HAPPINESS METER ── */
+  #meter-wrap {
+    max-width: 420px;
+    margin: 10px auto 0;
+    padding: 0 24px;
+  }
+  #meter-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  #meter-label span { font-weight: 800; font-size: 0.95rem; color: var(--text-mid); }
+  #meter-pct {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.35rem;
+    color: var(--pink);
+  }
+  #meter-bar-bg {
+    background: #EDD5F8;
+    border-radius: 99px;
+    height: 22px;
+    overflow: hidden;
+    box-shadow: inset 0 3px 6px rgba(0,0,0,0.1);
+  }
+  #meter-bar {
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    background: linear-gradient(90deg,#FF6B9D,#C589E8,#79D7F5);
+    transition: width 0.6s cubic-bezier(.34,1.56,.64,1);
+    position: relative;
+    overflow: hidden;
+  }
+  #meter-bar::after {
+    content: '';
+    position: absolute;
+    top: 3px; left: 8px;
+    width: 40%; height: 6px;
+    background: rgba(255,255,255,0.45);
+    border-radius: 99px;
+  }
+
+  /* ── MESSAGE BOX ── */
+  #message-box {
+    text-align: center;
+    min-height: 36px;
+    margin: 14px auto 4px;
+    max-width: 420px;
+    padding: 0 16px;
+  }
+  #message-text {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.4rem;
+    color: var(--lavender);
+    text-shadow: 2px 2px 0 #fff;
+    animation: popIn 0.4s ease;
+    display: inline-block;
+  }
+
+  /* ── FOOD BUTTONS ── */
+  #food-section {
+    max-width: 480px;
+    margin: 10px auto 0;
+    padding: 0 16px 16px;
+  }
+  #food-section h2 {
+    text-align: center;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.2rem;
+    color: var(--text-mid);
+    margin-bottom: 12px;
+  }
+  #food-buttons { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .food-btn {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1rem;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 99px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    color: #fff;
+    box-shadow: 0 5px 0 rgba(0,0,0,0.15);
+    position: relative; top: 0;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .food-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 0 rgba(0,0,0,0.12); }
+  .food-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,0.15); top: 3px; }
+  .food-btn.chocolate  { background: linear-gradient(135deg,#8B5E3C,#C4874A); }
+  .food-btn.cake       { background: linear-gradient(135deg,#FF6B9D,#FF9DC0); }
+  .food-btn.strawberry { background: linear-gradient(135deg,#E8334A,#FF7080); }
+  .food-btn.pizza      { background: linear-gradient(135deg,#E8A020,#F5C842); }
+  .food-btn.bubbletea  { background: linear-gradient(135deg,#9B59D0,#C589E8); }
+
+  /* ── OLIVE ── */
+  #olive-section {
+    text-align: center;
+    margin: 0 auto 20px;
+    padding: 0 16px;
+    max-width: 480px;
+    display: none;
+  }
+  #olive-banner {
+    background: linear-gradient(135deg,#C8F5D0,#A8E8B8);
+    border-radius: 20px;
+    padding: 18px 20px;
+    margin-bottom: 14px;
+    border: 3px dashed #5BB87A;
+    animation: popIn 0.5s ease;
+  }
+  #olive-banner p { font-family: 'Fredoka One', cursive; color: #2D7A4A; font-size: 1.15rem; }
+  #olive-btn {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.1rem;
+    padding: 14px 30px;
+    border: none;
+    border-radius: 99px;
+    background: linear-gradient(135deg,#6D9E3A,#A8D050);
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #4A7A20;
+    transition: transform 0.15s, box-shadow 0.15s;
+    animation: pulse 1.8s infinite;
+  }
+  #olive-btn:hover { transform: translateY(-3px); }
+  #olive-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #4A7A20; }
+
+  /* ── ESCAPE OVERLAY ── */
+  #escape-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(50,20,80,0.85);
+    z-index: 200;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 30px;
+    animation: fadeIn 0.4s ease;
+  }
+  #escape-overlay.show { display: flex; }
+  #escape-box {
+    background: #fff;
+    border-radius: 28px;
+    padding: 36px 32px;
+    max-width: 380px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  #escape-box .esc-emoji { font-size: 4rem; margin-bottom: 10px; }
+  #escape-box h2 { font-family: 'Fredoka One', cursive; font-size: 2rem; color: #E8334A; margin-bottom: 14px; }
+  #escape-box p { font-size: 1rem; color: #555; font-weight: 700; line-height: 1.7; margin-bottom: 6px; }
+  #try-again-btn {
+    margin-top: 22px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.1rem;
+    padding: 12px 30px;
+    border: none;
+    border-radius: 99px;
+    background: linear-gradient(135deg,#FF6B9D,#C589E8);
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 5px 0 rgba(0,0,0,0.15);
+    transition: transform 0.15s;
+  }
+  #try-again-btn:hover { transform: translateY(-2px); }
+
+  /* ── FLOATERS ── */
+  .floater {
+    position: fixed;
+    pointer-events: none;
+    z-index: 100;
+    animation: floatUp 1.5s ease forwards;
+    font-size: 1.6rem;
+    user-select: none;
+  }
+
+  /* ── KEYFRAMES ── */
+  @keyframes floatUp {
+    0%   { opacity:1; transform:translateY(0) scale(1) rotate(0deg); }
+    80%  { opacity:0.8; }
+    100% { opacity:0; transform:translateY(-140px) scale(1.4) rotate(20deg); }
+  }
+  @keyframes popIn {
+    0%   { transform:scale(0.5); opacity:0; }
+    70%  { transform:scale(1.15); }
+    100% { transform:scale(1); opacity:1; }
+  }
+  @keyframes pulse {
+    0%,100% { transform:scale(1); }
+    50%     { transform:scale(1.06); }
+  }
+  @keyframes fadeIn {
+    from { opacity:0; } to { opacity:1; }
+  }
+  @keyframes danielRun {
+    0%   { left:50%; transform:translateX(-50%) scaleX(1); }
+    15%  { left:55%; transform:translateX(-50%) scaleX(-1); }
+    100% { left:130%; transform:translateX(-50%) scaleX(-1); }
+  }
+  @keyframes danielBounce {
+    0%,100% { bottom:0px; }
+    25%     { bottom:18px; }
+    50%     { bottom:0px; }
+    75%     { bottom:10px; }
+  }
+  @keyframes wiggle {
+    0%,100% { transform:translateX(-50%) rotate(0deg); }
+    25%     { transform:translateX(-50%) rotate(-8deg); }
+    75%     { transform:translateX(-50%) rotate(8deg); }
+  }
+  @keyframes musicPulse {
+    0%,100% { box-shadow:0 3px 8px rgba(197,137,232,0.45); }
+    50%     { box-shadow:0 3px 18px rgba(255,107,157,0.7); }
+  }
+  @keyframes barBounce {
+    0%,100% { transform:scaleY(0.5); }
+    50%     { transform:scaleY(1.3); }
+  }
+  @keyframes trackChange {
+    0%   { opacity:0; transform:translateY(4px); }
+    100% { opacity:1; transform:translateY(0); }
+  }
+
+  footer {
+    text-align: center;
+    padding: 10px 16px 24px;
+    color: var(--text-mid);
+    font-size: 0.8rem;
+    font-weight: 600;
+    opacity: 0.6;
+  }
+</style>
+</head>
+<body>
+
+<!-- ── MUSIC PLAYER ── -->
+<div id="music-player">
+  <button id="play-pause-btn" onclick="toggleMusic()" title="Play / Pause music">▶</button>
+  <div id="music-info">
+    <span id="music-label">🎹 Now Playing</span>
+    <span id="music-track">Tap ▶ to start</span>
+  </div>
+  <div id="music-bars">
+    <span></span><span></span><span></span><span></span>
+  </div>
+  <div id="vol-wrap">
+    <span id="vol-icon" onclick="toggleMute()" title="Mute">🔊</span>
+    <input id="vol-slider" type="range" min="0" max="1" step="0.02" value="0.45" oninput="setVolume(this.value)">
+  </div>
+</div>
+
+<!-- ── HEADER ── -->
+<header>
+  <h1>🍫 Feed Daniel!</h1>
+  <p>Daniel is hungry and sad... help him feel better!</p>
+</header>
+
+<!-- ── STAGE ── -->
+<div id="stage">
+  <div id="daniel-wrap">
+    <svg id="daniel-svg" viewBox="0 0 160 220" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="80" cy="215" rx="38" ry="8" fill="rgba(0,0,0,0.08)"/>
+      <rect id="body-rect" x="42" y="118" width="76" height="70" rx="22" fill="#FFD1A9"/>
+      <rect id="shirt" x="42" y="130" width="76" height="58" rx="18" fill="#79D7F5"/>
+      <text x="80" y="165" text-anchor="middle" font-size="18" fill="#fff" opacity="0.7">★</text>
+      <rect id="arm-l" x="22" y="130" width="24" height="48" rx="12" fill="#FFD1A9" transform="rotate(-6,34,130)"/>
+      <rect id="arm-r" x="114" y="130" width="24" height="48" rx="12" fill="#FFD1A9" transform="rotate(6,126,130)"/>
+      <rect id="leg-l" x="52" y="182" width="26" height="36" rx="13" fill="#9B59D0"/>
+      <rect id="leg-r" x="82" y="182" width="26" height="36" rx="13" fill="#9B59D0"/>
+      <ellipse cx="65" cy="217" rx="16" ry="8" fill="#3D2B5E"/>
+      <ellipse cx="95" cy="217" rx="16" ry="8" fill="#3D2B5E"/>
+      <rect x="68" y="108" width="24" height="18" rx="8" fill="#FFD1A9"/>
+      <circle id="head" cx="80" cy="90" r="48" fill="#FFD9B0"/>
+      <ellipse cx="80" cy="48" rx="40" ry="22" fill="#3D2B5E"/>
+      <ellipse cx="50" cy="65" rx="16" ry="12" fill="#3D2B5E"/>
+      <ellipse cx="110" cy="65" rx="16" ry="12" fill="#3D2B5E"/>
+      <ellipse cx="68" cy="50" rx="10" ry="5" fill="#5A4080" opacity="0.5"/>
+      <ellipse cx="33" cy="90" rx="10" ry="12" fill="#FFD9B0"/>
+      <ellipse cx="127" cy="90" rx="10" ry="12" fill="#FFD9B0"/>
+      <ellipse cx="33" cy="90" rx="6" ry="8" fill="#FFB8A0"/>
+      <ellipse cx="127" cy="90" rx="6" ry="8" fill="#FFB8A0"/>
+      <g id="eyes">
+        <g id="eye-l">
+          <ellipse cx="63" cy="88" rx="10" ry="11" fill="white"/>
+          <ellipse cx="63" cy="90" rx="6" ry="7" fill="#3D2B5E"/>
+          <ellipse cx="60" cy="87" rx="2" ry="2" fill="white"/>
+          <path d="M55,77 Q63,82 71,77" stroke="#3D2B5E" stroke-width="3" fill="none" stroke-linecap="round"/>
+        </g>
+        <g id="eye-r">
+          <ellipse cx="97" cy="88" rx="10" ry="11" fill="white"/>
+          <ellipse cx="97" cy="90" rx="6" ry="7" fill="#3D2B5E"/>
+          <ellipse cx="94" cy="87" rx="2" ry="2" fill="white"/>
+          <path d="M89,77 Q97,82 105,77" stroke="#3D2B5E" stroke-width="3" fill="none" stroke-linecap="round"/>
+        </g>
+      </g>
+      <g id="mouth-sad">
+        <path d="M65,108 Q80,100 95,108" stroke="#3D2B5E" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </g>
+      <g id="mouth-smile" style="display:none">
+        <path d="M65,107 Q80,118 95,107" stroke="#3D2B5E" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M65,107 Q80,120 95,107" stroke="#FFB8A0" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      </g>
+      <g id="mouth-happy" style="display:none">
+        <path d="M62,106 Q80,122 98,106" stroke="#3D2B5E" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <ellipse cx="80" cy="113" rx="14" ry="8" fill="#FF8FAB" opacity="0.4"/>
+      </g>
+      <g id="mouth-disgust" style="display:none">
+        <path d="M65,112 Q80,104 95,112" stroke="#3D2B5E" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <line x1="77" y1="108" x2="83" y2="108" stroke="#3D2B5E" stroke-width="2"/>
+      </g>
+      <ellipse id="cheek-l" cx="52" cy="99" rx="10" ry="6" fill="#FFB8C8" opacity="0"/>
+      <ellipse id="cheek-r" cx="108" cy="99" rx="10" ry="6" fill="#FFB8C8" opacity="0"/>
+      <g id="tears">
+        <ellipse class="tear" cx="58" cy="100" rx="4" ry="6" fill="#79D7F5" opacity="0.85"/>
+        <ellipse class="tear" cx="102" cy="100" rx="4" ry="6" fill="#79D7F5" opacity="0.85"/>
+        <ellipse class="tear" cx="56" cy="108" rx="3" ry="5" fill="#79D7F5" opacity="0.7"/>
+        <ellipse class="tear" cx="104" cy="108" rx="3" ry="5" fill="#79D7F5" opacity="0.7"/>
+      </g>
+      <g id="sweat" style="display:none">
+        <ellipse cx="112" cy="78" rx="5" ry="7" fill="#79D7F5" opacity="0.8"/>
+        <ellipse cx="118" cy="90" rx="3" ry="5" fill="#79D7F5" opacity="0.6"/>
+      </g>
+    </svg>
+  </div>
+</div>
+
+<!-- ── METER ── -->
+<div id="meter-wrap">
+  <div id="meter-label">
+    <span>😢 Happiness Meter</span>
+    <span id="meter-pct">0%</span>
+  </div>
+  <div id="meter-bar-bg"><div id="meter-bar"></div></div>
+</div>
+
+<!-- ── MESSAGE ── -->
+<div id="message-box">
+  <span id="message-text">Daniel needs your help... 😢</span>
+</div>
+
+<!-- ── FOOD BUTTONS ── -->
+<div id="food-section">
+  <h2>🍽️ Choose a snack for Daniel!</h2>
+  <div id="food-buttons">
+    <button class="food-btn chocolate"  onclick="feed('🍫','Chocolate')">🍫 Chocolate</button>
+    <button class="food-btn cake"       onclick="feed('🎂','Cake')">🎂 Cake</button>
+    <button class="food-btn strawberry" onclick="feed('🍓','Strawberry')">🍓 Strawberry</button>
+    <button class="food-btn pizza"      onclick="feed('🍕','Pizza')">🍕 Pizza</button>
+    <button class="food-btn bubbletea"  onclick="feed('🧋','Bubble Tea')">🧋 Bubble Tea</button>
+  </div>
+</div>
+
+<!-- ── OLIVE ── -->
+<div id="olive-section">
+  <div id="olive-banner">
+    <p>🎉 Daniel is completely happy!</p>
+    <p style="font-size:0.9rem;color:#4A7A30;margin-top:4px;">A mysterious button has appeared...</p>
+  </div>
+  <button id="olive-btn" onclick="feedOlive()">🫒 Feed Daniel an Olive</button>
+</div>
+
+<!-- ── ESCAPE OVERLAY ── -->
+<div id="escape-overlay">
+  <div id="escape-box">
+    <div class="esc-emoji">🏃💨</div>
+    <h2>Daniel Has Escaped!</h2>
+    <p>🫒 Reason: Olive Detected.</p>
+    <p>😱 Daniel made a disgusted face<br>and fled the premises.</p>
+    <p style="margin-top:10px;font-size:1.2rem;color:#C589E8">Mission Failed Successfully.</p>
+    <button id="try-again-btn" onclick="resetGame()">🔄 Try Again?</button>
+  </div>
+</div>
+
+<footer>Made with 💜 • Feed Daniel and watch him smile!</footer>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════
+let happiness  = 0;
+let isRunning  = false;
+
+const messages = [
+  "Daniel feels better! 🥰","Yummy!! 😋","Daniel smiled! 💕",
+  "Happiness increased! 📈","So delicious! ✨","Daniel says thank you! 🙏",
+  "More more more! 😄","That hit the spot! 🌟",
+];
+const floatEmojis = ['💕','💖','✨','🌟','💫','⭐','🌸','💝','🎉','🍬'];
+
+// ═══════════════════════════════════════════════════════
+//  DOM REFS
+// ═══════════════════════════════════════════════════════
+const meterBar    = document.getElementById('meter-bar');
+const meterPct    = document.getElementById('meter-pct');
+const msgText     = document.getElementById('message-text');
+const tears       = document.getElementById('tears');
+const mouthSad    = document.getElementById('mouth-sad');
+const mouthSmile  = document.getElementById('mouth-smile');
+const mouthHappy  = document.getElementById('mouth-happy');
+const mouthDisgust= document.getElementById('mouth-disgust');
+const cheekL      = document.getElementById('cheek-l');
+const cheekR      = document.getElementById('cheek-r');
+const oliveSection= document.getElementById('olive-section');
+const escOverlay  = document.getElementById('escape-overlay');
+const danielWrap  = document.getElementById('daniel-wrap');
+const sweat       = document.getElementById('sweat');
+const eyeL        = document.getElementById('eye-l');
+const eyeR        = document.getElementById('eye-r');
+const ppBtn       = document.getElementById('play-pause-btn');
+const musicBars   = document.getElementById('music-bars');
+const musicTrack  = document.getElementById('music-track');
+const volSlider   = document.getElementById('vol-slider');
+const volIcon     = document.getElementById('vol-icon');
+
+// ═══════════════════════════════════════════════════════
+//  WEB AUDIO ENGINE
+// ═══════════════════════════════════════════════════════
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx, masterGain;
+
+// Music state
+let musicPlaying  = false;
+let musicMuted    = false;
+let currentTrack  = 'sad';   // 'sad' | 'happy'
+let schedulerTimer= null;
+let nextNoteTime  = 0;
+let beatIndex     = 0;
+let lastHappyState= false;
+
+// per-note gain nodes so we can cancel cleanly
+let activeOscillators = [];
+
+function ensureAudio() {
+  if (!audioCtx) {
+    audioCtx   = new AudioCtx();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = parseFloat(volSlider.value);
+    masterGain.connect(audioCtx.destination);
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+// ─── SFX helpers ─────────────────────────────────────
+function sfxTone(freq, type='sine', dur=0.18, vol=0.18) {
+  try {
+    const ctx = ensureAudio();
+    const osc = ctx.createOscillator();
+    const g   = ctx.createGain();
+    osc.connect(g); g.connect(masterGain);
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    g.gain.setValueAtTime(vol, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+    osc.start(); osc.stop(ctx.currentTime + dur);
+  } catch(e){}
+}
+function playEatSound()  {
+  sfxTone(520,'sine',0.08,0.15);
+  setTimeout(()=>sfxTone(660,'sine',0.1,0.15),80);
+  setTimeout(()=>sfxTone(780,'sine',0.12,0.15),160);
+}
+function playHappyJingle() {
+  [523,659,784,1047].forEach((f,i)=>setTimeout(()=>sfxTone(f,'sine',0.2,0.15),i*100));
+}
+function playOliveSound() {
+  sfxTone(200,'sawtooth',0.4,0.2);
+  setTimeout(()=>sfxTone(150,'sawtooth',0.3,0.3),200);
+}
+
+// ─── PIANO VOICE ─────────────────────────────────────
+// A soft piano-like tone: sine + detuned sine overtone + quick decay
+function pianoNote(freq, startTime, duration, vol=0.18) {
+  try {
+    const ctx = ensureAudio();
+
+    // fundamental
+    const osc1 = ctx.createOscillator();
+    const osc2 = ctx.createOscillator(); // octave overtone
+    const g    = ctx.createGain();
+    osc1.connect(g); osc2.connect(g); g.connect(masterGain);
+
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(freq, startTime);
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(freq * 2.005, startTime); // slight detune for warmth
+    osc2.detune.value = 4;
+
+    const attack = 0.015;
+    const release = Math.min(duration * 0.7, 0.55);
+    g.gain.setValueAtTime(0, startTime);
+    g.gain.linearRampToValueAtTime(vol, startTime + attack);
+    g.gain.setValueAtTime(vol * 0.75, startTime + attack + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001, startTime + duration + release);
+
+    osc1.start(startTime); osc1.stop(startTime + duration + release + 0.05);
+    osc2.start(startTime); osc2.stop(startTime + duration + release + 0.05);
+
+    activeOscillators.push(osc1, osc2);
+  } catch(e) {}
+}
+
+// ─── MUSIC SEQUENCES ─────────────────────────────────
+// Sad track: gentle C minor lullaby in 3/4 (waltz feel)
+// Notes: [freq, durationBeats, vol]
+const SAD_BPM    = 72;
+const SAD_SEQ = [
+  // bar 1 — C minor arpeggio ascending
+  [261.63, 1, 0.16], [311.13, 1, 0.14], [392.00, 1, 0.15],
+  // bar 2 — Ab major chord tones
+  [349.23, 1, 0.15], [440.00, 1, 0.13], [523.25, 1, 0.14],
+  // bar 3 — G7 tension
+  [392.00, 1, 0.14], [466.16, 1, 0.12], [391.99, 1, 0.13],
+  // bar 4 — C minor resolve
+  [261.63, 2, 0.17], [311.13, 1, 0.13],
+  // bar 5 — Eb major
+  [311.13, 1, 0.15], [392.00, 1, 0.14], [493.88, 1, 0.15],
+  // bar 6 — Bb major
+  [293.66, 1, 0.14], [369.99, 1, 0.13], [466.16, 1, 0.14],
+  // bar 7 — G minor passing
+  [392.00, 1, 0.13], [349.23, 1, 0.12], [311.13, 1, 0.13],
+  // bar 8 — C minor home, rest
+  [261.63, 2, 0.16], [0, 1, 0], // 0 = rest
+];
+
+// Bass line for sad (lower octave, quieter)
+const SAD_BASS = [
+  [130.81,3,0.09],[174.61,3,0.08],[196.00,3,0.08],[130.81,3,0.09],
+  [155.56,3,0.08],[146.83,3,0.08],[196.00,3,0.07],[130.81,3,0.08],
+];
+
+// Happy track: bright C major waltz (faster, major key, bouncy)
+const HAPPY_BPM  = 108;
+const HAPPY_SEQ = [
+  // bar 1 — C major ascending
+  [523.25, 1, 0.17], [659.25, 1, 0.16], [783.99, 1, 0.17],
+  // bar 2 — E chord tones high
+  [659.25, 1, 0.16], [783.99, 1, 0.15], [1046.50,1, 0.14],
+  // bar 3 — F major happy
+  [698.46, 1, 0.17], [880.00, 1, 0.16], [1046.50,1, 0.15],
+  // bar 4 — G7 bright
+  [783.99, 2, 0.17], [880.00, 1, 0.14],
+  // bar 5 — A minor colour
+  [880.00, 1, 0.16], [1046.50,1, 0.15], [880.00, 1, 0.16],
+  // bar 6 — F major again
+  [698.46, 1, 0.16], [783.99, 1, 0.15], [880.00, 1, 0.16],
+  // bar 7 — G major skip
+  [783.99, 1, 0.15], [698.46, 1, 0.14], [659.25, 1, 0.15],
+  // bar 8 — C major resolution big
+  [1046.50,2, 0.18], [523.25, 1, 0.16],
+];
+
+const HAPPY_BASS = [
+  [261.63,3,0.10],[329.63,3,0.09],[349.23,3,0.09],[392.00,3,0.10],
+  [440.00,3,0.09],[349.23,3,0.09],[392.00,3,0.09],[261.63,3,0.10],
+];
+
+// ─── SCHEDULER ───────────────────────────────────────
+// We schedule notes LOOK_AHEAD seconds into the future,
+// called every SCHEDULE_INTERVAL ms.
+const LOOK_AHEAD = 0.12;      // seconds
+const SCHEDULE_INTERVAL = 50; // ms
+
+let melodyBeat = 0;
+let bassBeat   = 0;
+let melodyTime = 0; // time when next melody note should play
+let bassTime   = 0;
+
+function getBeatSec(bpm) { return 60 / bpm; }
+
+function stopAllOscillators() {
+  activeOscillators.forEach(o => { try { o.stop(); } catch(e){} });
+  activeOscillators = [];
+}
+
+function startMusic(track) {
+  ensureAudio();
+  stopAllOscillators();
+  clearInterval(schedulerTimer);
+
+  currentTrack = track;
+  melodyBeat   = 0;
+  bassBeat     = 0;
+  melodyTime   = audioCtx.currentTime + 0.05;
+  bassTime     = audioCtx.currentTime + 0.05;
+
+  updateMusicUI();
+
+  schedulerTimer = setInterval(scheduleNotes, SCHEDULE_INTERVAL);
+  scheduleNotes(); // immediate first fill
+}
+
+function scheduleNotes() {
+  if (!audioCtx || !musicPlaying) return;
+  const now = audioCtx.currentTime;
+  const bpm = currentTrack === 'sad' ? SAD_BPM : HAPPY_BPM;
+  const beat = getBeatSec(bpm);
+  const seq  = currentTrack === 'sad' ? SAD_SEQ  : HAPPY_SEQ;
+  const bass = currentTrack === 'sad' ? SAD_BASS : HAPPY_BASS;
+
+  // Schedule melody notes
+  while (melodyTime < now + LOOK_AHEAD) {
+    const [freq, dur, vol] = seq[melodyBeat % seq.length];
+    if (freq > 0) pianoNote(freq, melodyTime, dur * beat * 0.85, vol);
+    melodyTime += dur * beat;
+    melodyBeat++;
+  }
+
+  // Schedule bass notes
+  while (bassTime < now + LOOK_AHEAD) {
+    const [freq, dur, vol] = bass[bassBeat % bass.length];
+    if (freq > 0) pianoNote(freq, bassTime, dur * beat * 0.9, vol);
+    bassTime += dur * beat;
+    bassBeat++;
+  }
+}
+
+function stopMusic() {
+  clearInterval(schedulerTimer);
+  schedulerTimer = null;
+  stopAllOscillators();
+}
+
+// ─── CROSSFADE TRACK ─────────────────────────────────
+function switchTrack(newTrack) {
+  if (currentTrack === newTrack) return;
+  if (musicPlaying) {
+    // brief fade
+    if (masterGain) {
+      const now = audioCtx.currentTime;
+      masterGain.gain.linearRampToValueAtTime(0.001, now + 0.5);
+      setTimeout(() => {
+        masterGain.gain.linearRampToValueAtTime(parseFloat(volSlider.value), audioCtx.currentTime + 0.7);
+        startMusic(newTrack);
+      }, 500);
+    } else {
+      startMusic(newTrack);
+    }
+  } else {
+    currentTrack = newTrack;
+    updateMusicUI();
+  }
+}
+
+// ─── MUSIC CONTROLS ──────────────────────────────────
+function toggleMusic() {
+  ensureAudio();
+  musicPlaying = !musicPlaying;
+  if (musicPlaying) {
+    startMusic(currentTrack);
+    ppBtn.textContent = '⏸';
+    ppBtn.classList.add('playing');
+    musicBars.classList.add('active');
+  } else {
+    stopMusic();
+    ppBtn.textContent = '▶';
+    ppBtn.classList.remove('playing');
+    musicBars.classList.remove('active');
+  }
+}
+
+function setVolume(val) {
+  if (masterGain) masterGain.gain.value = parseFloat(val);
+  musicMuted = parseFloat(val) === 0;
+  volIcon.textContent = musicMuted ? '🔇' : (parseFloat(val) < 0.4 ? '🔉' : '🔊');
+}
+
+function toggleMute() {
+  if (!masterGain) { ensureAudio(); return; }
+  if (musicMuted) {
+    const v = parseFloat(volSlider.value) || 0.45;
+    masterGain.gain.value = v;
+    volSlider.value = v;
+    volIcon.textContent = '🔊';
+    musicMuted = false;
+  } else {
+    masterGain.gain.value = 0;
+    volIcon.textContent = '🔇';
+    musicMuted = true;
+  }
+}
+
+function updateMusicUI() {
+  const names = { sad: '🎹 Gentle Lullaby', happy: '🎵 Happy Waltz!' };
+  musicTrack.style.animation = 'none';
+  void musicTrack.offsetWidth;
+  musicTrack.textContent = names[currentTrack] || '—';
+  musicTrack.style.animation = 'trackChange 0.4s ease';
+}
+
+// ═══════════════════════════════════════════════════════
+//  FACE + GAME LOGIC
+// ═══════════════════════════════════════════════════════
+function updateFace() {
+  const tearEls  = tears.querySelectorAll('.tear');
+  const tearCount= happiness < 20 ? 4 : happiness < 40 ? 2 : happiness < 60 ? 1 : 0;
+  tearEls.forEach((t,i) => {
+    t.style.opacity = i < tearCount ? (i<2 ? '0.85':'0.7') : '0';
+  });
+  mouthSad.style.display    = happiness < 40  ? 'block' : 'none';
+  mouthSmile.style.display  = (happiness >= 40 && happiness < 100) ? 'block' : 'none';
+  mouthHappy.style.display  = happiness >= 100 ? 'block' : 'none';
+  mouthDisgust.style.display= 'none';
+  const ck = Math.min(happiness/100,1);
+  cheekL.style.opacity = cheekR.style.opacity = ck * 0.7;
+  if (happiness >= 100) {
+    eyeL.innerHTML = `<ellipse cx="63" cy="90" rx="10" ry="11" fill="white"/>
+      <ellipse cx="63" cy="92" rx="6" ry="7" fill="#3D2B5E"/>
+      <ellipse cx="60" cy="89" rx="2" ry="2" fill="white"/>
+      <path d="M54,80 Q63,75 72,80" stroke="#3D2B5E" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+    eyeR.innerHTML = `<ellipse cx="97" cy="90" rx="10" ry="11" fill="white"/>
+      <ellipse cx="97" cy="92" rx="6" ry="7" fill="#3D2B5E"/>
+      <ellipse cx="94" cy="89" rx="2" ry="2" fill="white"/>
+      <path d="M88,80 Q97,75 106,80" stroke="#3D2B5E" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  }
+}
+
+function spawnFloaters(x, y, count, emojis) {
+  for (let i=0; i<count; i++) {
+    const el = document.createElement('span');
+    el.className = 'floater';
+    el.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+    el.style.left = (x + (Math.random()-0.5)*100) + 'px';
+    el.style.top  = (y + (Math.random()-0.5)*40) + 'px';
+    el.style.fontSize = (1.2+Math.random()) + 'rem';
+    el.style.animationDelay = (Math.random()*0.3) + 's';
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(), 2000);
+  }
+}
+
+function showMessage(txt) {
+  msgText.style.animation='none'; void msgText.offsetWidth;
+  msgText.textContent=txt;
+  msgText.style.animation='popIn 0.4s ease';
+}
+
+function wiggleDaniel() {
+  danielWrap.style.animation='wiggle 0.4s ease';
+  setTimeout(()=>danielWrap.style.animation='',400);
+}
+
+function feed(emoji, name) {
+  if (isRunning || happiness >= 100) return;
+  ensureAudio();
+
+  happiness = Math.min(100, happiness + 20);
+  meterBar.style.width = happiness + '%';
+  meterPct.textContent = happiness + '%';
+
+  updateFace();
+  playEatSound();
+  wiggleDaniel();
+
+  const rect = danielWrap.getBoundingClientRect();
+  const cx = rect.left + rect.width/2;
+  const cy = rect.top  + rect.height/3;
+  spawnFloaters(cx, cy, 6, [emoji, ...floatEmojis]);
+
+  if (happiness >= 100) {
+    setTimeout(() => {
+      showMessage("🎉 Daniel is happy now! 🎉");
+      playHappyJingle();
+      oliveSection.style.display = 'block';
+      spawnFloaters(cx, cy, 14, ['🎉','💖','✨','🌟','💕','🥳']);
+      // Switch to happy music!
+      switchTrack('happy');
+    }, 500);
+  } else {
+    showMessage(messages[Math.floor(Math.random()*messages.length)]);
+  }
+}
+
+function feedOlive() {
+  if (isRunning) return;
+  isRunning = true;
+  ensureAudio();
+
+  mouthSmile.style.display  = 'none';
+  mouthHappy.style.display  = 'none';
+  mouthDisgust.style.display= 'block';
+  sweat.style.display       = 'block';
+  eyeL.innerHTML=`<ellipse cx="63" cy="90" rx="10" ry="8" fill="white"/>
+    <ellipse cx="63" cy="90" rx="6" ry="5" fill="#3D2B5E"/>
+    <path d="M54,80 Q63,85 72,80" stroke="#3D2B5E" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <line x1="54" y1="76" x2="72" y2="80" stroke="#3D2B5E" stroke-width="2.5"/>`;
+  eyeR.innerHTML=`<ellipse cx="97" cy="90" rx="10" ry="8" fill="white"/>
+    <ellipse cx="97" cy="90" rx="6" ry="5" fill="#3D2B5E"/>
+    <path d="M88,80 Q97,85 106,80" stroke="#3D2B5E" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <line x1="88" y1="76" x2="106" y2="80" stroke="#3D2B5E" stroke-width="2.5"/>`;
+
+  showMessage("🫒 ...what is this?! 😱");
+  playOliveSound();
+
+  // stop background music dramatically
+  if (musicPlaying && masterGain) {
+    masterGain.gain.linearRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+    setTimeout(()=>{ stopMusic(); }, 350);
+  }
+
+  const rect = danielWrap.getBoundingClientRect();
+  spawnFloaters(rect.left+rect.width/2, rect.top, 8, ['🫒','😱','💨','❌','🏃']);
+
+  setTimeout(()=>{
+    danielWrap.style.animation='danielBounce 0.35s ease 3, danielRun 1.1s ease 1.05s forwards';
+    showMessage("🏃💨 Daniel is escaping!!");
+  },600);
+
+  setTimeout(()=>{ escOverlay.classList.add('show'); }, 2200);
+}
+
+function resetGame() {
+  happiness = 0; isRunning = false;
+  meterBar.style.width='0%'; meterPct.textContent='0%';
+  oliveSection.style.display='none';
+  escOverlay.classList.remove('show');
+  danielWrap.style.animation=''; danielWrap.style.left='50%';
+  mouthSad.style.display='block'; mouthSmile.style.display='none';
+  mouthHappy.style.display='none'; mouthDisgust.style.display='none';
+  sweat.style.display='none';
+  cheekL.style.opacity=cheekR.style.opacity='0';
+  eyeL.innerHTML=`<ellipse cx="63" cy="88" rx="10" ry="11" fill="white"/>
+    <ellipse cx="63" cy="90" rx="6" ry="7" fill="#3D2B5E"/>
+    <ellipse cx="60" cy="87" rx="2" ry="2" fill="white"/>
+    <path d="M55,77 Q63,82 71,77" stroke="#3D2B5E" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  eyeR.innerHTML=`<ellipse cx="97" cy="88" rx="10" ry="11" fill="white"/>
+    <ellipse cx="97" cy="90" rx="6" ry="7" fill="#3D2B5E"/>
+    <ellipse cx="94" cy="87" rx="2" ry="2" fill="white"/>
+    <path d="M89,77 Q97,82 105,77" stroke="#3D2B5E" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+
+  // restore music
+  currentTrack = 'sad';
+  updateMusicUI();
+  if (masterGain) {
+    const v = parseFloat(volSlider.value);
+    masterGain.gain.value = v;
+  }
+  if (musicPlaying) startMusic('sad');
+
+  updateFace();
+  showMessage("Daniel needs your help again... 😢");
+}
+
+// ── INIT ─────────────────────────────────────────────
+updateFace();
+updateMusicUI();
+</script>
+</body>
+</html>
